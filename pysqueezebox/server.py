@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import logging
 import re
@@ -306,11 +307,15 @@ class Server:
         self, *command: str, player: str = "", timeout: float = TIMEOUT
     ) -> QueryResult | None:
         """Return result of query on the JSON-RPC connection."""
-        auth = (
-            None
-            if self._username is None or self._password is None
-            else aiohttp.BasicAuth(self._username, self._password)
-        )
+        # Build the header by hand: aiohttp's BasicAuth and the `auth` argument are
+        # deprecated and go away in aiohttp 4, and encode_basic_auth() is not in
+        # every aiohttp release this library supports.
+        headers = None
+        if self._username is not None and self._password is not None:
+            credentials = f"{self._username}:{self._password}".encode("latin1")
+            headers = {
+                "Authorization": "Basic " + base64.b64encode(credentials).decode()
+            }
         url = f"{self._prefix}://{self.host}:{self.port}/jsonrpc.js"
         query_data = json.dumps(
             {"id": "1", "method": "slim.request", "params": [player, command]}
@@ -323,7 +328,9 @@ class Server:
 
         try:
             async with asyncio.timeout(timeout):
-                response = await self.session.post(url, data=query_data, auth=auth)
+                response = await self.session.post(
+                    url, data=query_data, headers=headers
+                )
                 self.http_status = response.status
 
                 if response.status != 200:

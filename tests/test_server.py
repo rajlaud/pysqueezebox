@@ -44,3 +44,31 @@ async def test_async_query() -> None:
     with patch.object(ClientSession, "post", AsyncMock(return_value=response)):
         mock_lms = Server(ClientSession(), "fake-server.internal")
         assert not await mock_lms.async_query("serverstatus")
+
+
+async def test_async_query_sends_basic_auth_header() -> None:
+    """Credentials go out as an Authorization header, not the deprecated auth argument."""
+    response = Mock(status=200, json=AsyncMock(return_value={"result": {}}))
+    post = AsyncMock(return_value=response)
+    with patch.object(ClientSession, "post", post):
+        lms = Server(
+            ClientSession(), "fake-server.internal", username="user", password="pass"
+        )
+        await lms.async_query("serverstatus")
+
+    kwargs = post.call_args.kwargs
+    assert kwargs["headers"] == {"Authorization": "Basic dXNlcjpwYXNz"}
+    assert "auth" not in kwargs
+
+
+async def test_async_query_without_credentials_sends_no_auth() -> None:
+    """A server without credentials gets no Authorization header."""
+    response = Mock(status=200, json=AsyncMock(return_value={"result": {}}))
+    post = AsyncMock(return_value=response)
+    with patch.object(ClientSession, "post", post):
+        lms = Server(ClientSession(), "fake-server.internal")
+        await lms.async_query("serverstatus")
+
+    kwargs = post.call_args.kwargs
+    assert not kwargs.get("headers")
+    assert "auth" not in kwargs
