@@ -7,10 +7,10 @@ authors = [{ name = "Raj Laud", email = "raj.laud@gmail.com" }]
 classifiers = ["License :: OSI Approved :: Apache Software License"]
 readme = "README.md"
 name = "pysqueezebox"
-version = "0.14.1"
+version = "0.14.2"
 description = "Asynchronous library to control Logitech Media Server"
 requires-python = ">=3.11"
-dependencies = ["aiohttp"]
+dependencies = ["aiohttp>=3.14"]
 
 [project.optional-dependencies]
 test = ["pytest>=8.2", "pytest-asyncio>=0.24"]
