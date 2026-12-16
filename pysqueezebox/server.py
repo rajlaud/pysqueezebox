@@ -306,10 +306,14 @@ class Server:
         self, *command: str, player: str = "", timeout: float = TIMEOUT
     ) -> QueryResult | None:
         """Return result of query on the JSON-RPC connection."""
-        auth = (
+        headers = (
             None
             if self._username is None or self._password is None
-            else aiohttp.BasicAuth(self._username, self._password)
+            else {
+                "Authorization": aiohttp.encode_basic_auth(
+                    self._username, self._password, encoding="latin1"
+                )
+            }
         )
         url = f"{self._prefix}://{self.host}:{self.port}/jsonrpc.js"
         query_data = json.dumps(
@@ -323,7 +327,7 @@ class Server:
 
         try:
             async with asyncio.timeout(timeout):
-                response = await self.session.post(url, data=query_data, auth=auth)
+                response = await self.session.post(url, data=query_data, headers=headers)
                 self.http_status = response.status
 
                 if response.status != 200:
@@ -509,6 +513,8 @@ class Server:
             query.append("role_id:ALBUMARTIST")
 
         result = await self.async_query(*query, player=player_id)
+
+        _LOGGER.debug("Query result: %s", result)
 
         if not result or "count" not in result or not isinstance(result["count"], int):
             return None
