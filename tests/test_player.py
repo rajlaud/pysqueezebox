@@ -127,3 +127,16 @@ async def test_failed_announcement_restores_state() -> None:
         assert await mock_player.async_load_url("working", "announce")
         assert mock_save.call_count == 2
         assert mock_restore.call_count == 2
+
+
+async def test_seek_to_start() -> None:
+    """Test seeking to the start of the track with player.async_time(0)."""
+    mock_server = AsyncMock(autospec=Server)
+    mock_server.async_query.return_value = {"mode": "pause", "time": 0}
+    mock_server.async_command.return_value = True
+    mock_player = Player(mock_server, "00:11:22:33:44:55", "Test Player")
+
+    assert await mock_player.async_time(0, timeout=0.5)
+    mock_server.async_command.assert_called_once_with(
+        "time", "0.0", player="00:11:22:33:44:55"
+    )
