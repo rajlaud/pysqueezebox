@@ -851,7 +851,7 @@ class Player:
         self, position: int | float | str, timeout: float = TIMEOUT
     ) -> bool:
         """Seek to a particular time in track."""
-        if not position:
+        if position is None or position == "":
             return False
 
         position = float(position)
@@ -867,7 +867,9 @@ class Player:
             async with asyncio.timeout(timeout):
                 # We have to use a fuzzy match to see if the player got the command.
                 await self.create_property_future(
-                    "time", lambda time: time and position <= time <= position + timeout
+                    "time_float",
+                    lambda time: time is not None
+                    and position <= time <= position + timeout,
                 )
                 return True
         except asyncio.TimeoutError:
